@@ -1,11 +1,10 @@
 {
-	"id": "sample-plugin",
-	"name": "Sample Plugin",
+	"id": "short-unique-note-titles",
+	"name": "Short unique note titles",
 	"version": "1.0.0",
 	"minAppVersion": "1.0.0",
-	"description": "Demonstrates some of the capabilities of the Obsidian API.",
-	"author": "Obsidian",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
+	"description": "Shortens titles of unique notes displayed in tabs.",
+	"author": "pushittoprod",
+	"authorUrl": "https://github.com/pushittoprod",
 	"isDesktopOnly": false
 }

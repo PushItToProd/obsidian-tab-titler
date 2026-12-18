@@ -1,7 +1,7 @@
 {
-	"name": "obsidian-sample-plugin",
+	"name": "obsidian-short-unique-note-titles",
 	"version": "1.0.0",
-	"description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+	"description": "Plugin to shorten titles of unique notes displayed in tabs.",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
