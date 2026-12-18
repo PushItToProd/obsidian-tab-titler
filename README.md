@@ -23,10 +23,16 @@ Use `.*draft.*` to match any title containing `draft`.
 
 In a replacement, use `\0` for the full title, `\1` for the first capture,
 and `\\` for a literal backslash. Dollar signs are literal.
-An empty replacement produces a blank label.
 
-Use the arrows to change rule order. Only the first matching rule runs.
-Tab Titler skips invalid patterns and shows the error under **Pattern**.
+All consecutive digits after a backslash form one group number.
+For example, `\10` requires at least ten capture groups. With the pattern
+`(.*?)zero`, the replacement `\10` is an error. You can't use it to display
+`foozero` as `foo0`. An optional group that exists but didn't match
+contributes an empty string.
+
+Use the arrows to change rule order. Tab Titler skips rules with empty
+replacements and shows errors beside invalid patterns or replacements.
+Only the first valid, nonempty rule that matches runs.
 It starts with no rules. Deleting all rules or disabling the plugin restores
 the default titles.
 

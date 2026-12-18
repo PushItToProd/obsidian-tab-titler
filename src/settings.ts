@@ -1,59 +1,92 @@
 import { PluginSettingTab, Setting, type Plugin } from 'obsidian';
-import { compileRule, type Rule } from './rules';
+import { compileRule, type Rule } from './rules.ts';
+
+interface Row {
+	name: string;
+	desc?: string;
+	render: (setting: Setting) => void;
+}
 
 export class TabTitlerSettings extends PluginSettingTab {
 	constructor(plugin: Plugin, private rules: Rule[], private save: () => Promise<void>) {
 		super(plugin.app, plugin);
 	}
 
+	// Older versions render the same rows without the settings search API.
 	display(): void {
-		const { containerEl, rules } = this;
-		containerEl.empty();
-		containerEl.createEl('p', {
-			text: 'The first pattern that matches the entire filename without .md wins. Use \\1, \\2, etc. for captured groups.',
-		});
+		this.containerEl.empty();
+		for (const row of this.getSettingDefinitions()) {
+			const setting = new Setting(this.containerEl).setName(row.name);
+			if (row.desc) setting.setDesc(row.desc);
+			row.render(setting);
+		}
+	}
 
-		rules.forEach((rule, index) => {
-			new Setting(containerEl)
-				.setName('Rule ' + (index + 1))
-				.setHeading()
-				.addExtraButton(button => button.setIcon('arrow-up').setTooltip('Move up')
-					.setDisabled(index === 0).onClick(() => this.move(index, index - 1)))
-				.addExtraButton(button => button.setIcon('arrow-down').setTooltip('Move down')
-					.setDisabled(index === rules.length - 1).onClick(() => this.move(index, index + 1)))
-				.addExtraButton(button => button.setIcon('trash').setTooltip('Delete rule')
-					.onClick(() => this.move(index)));
+	getSettingDefinitions(): Row[] {
+		const rows: Row[] = [{
+			name: 'Tab title rules',
+			desc: 'Use the first regular expression that matches the entire filename without .md. Use \\1, \\2, etc. for captured groups. Skip rules with empty replacements.',
+			render: setting => { setting.setHeading(); },
+		}];
 
-			const pattern = new Setting(containerEl).setName('Pattern');
-			const validate = () => pattern.setDesc(compileRule(rule).error ?? '');
-			pattern.addText(text => text.setValue(rule.pattern)
-				.setPlaceholder('(\\d{12})\\s+(.+)')
-				.onChange(async value => {
-					rule.pattern = value;
-					validate();
-					await this.save();
-				}));
-			validate();
-			new Setting(containerEl).setName('Replacement')
-				.addText(text => text.setValue(rule.replacement).setPlaceholder('\\2')
+		this.rules.forEach((rule, index) => {
+			const fields: Partial<Record<keyof Rule, Setting>> = {};
+			const validate = () => {
+				const result = compileRule(rule);
+				for (const key of ['pattern', 'replacement'] as const) {
+					fields[key]?.setDesc(result.field === key ? result.error : '');
+				}
+			};
+			const input = (key: keyof Rule, placeholder: string) => (setting: Setting) => {
+				fields[key] = setting;
+				setting.addText(text => text.setValue(rule[key]).setPlaceholder(placeholder)
 					.onChange(async value => {
-						rule.replacement = value;
+						rule[key] = value;
+						validate();
 						await this.save();
 					}));
+				validate();
+			};
+
+			rows.push({
+				name: 'Rule ' + (index + 1),
+				render: setting => {
+					setting.setHeading()
+						.addExtraButton(button => button.setIcon('arrow-up').setTooltip('Move up')
+							.setDisabled(index === 0).onClick(() => this.move(index, index - 1)))
+						.addExtraButton(button => button.setIcon('arrow-down').setTooltip('Move down')
+							.setDisabled(index === this.rules.length - 1).onClick(() => this.move(index, index + 1)))
+						.addExtraButton(button => button.setIcon('trash').setTooltip('Delete rule')
+							.onClick(() => this.move(index)));
+				},
+			},
+			{ name: 'Pattern', render: input('pattern', '(\\d{12})\\s+(.+)') },
+			{ name: 'Replacement', render: input('replacement', '\\2') });
 		});
 
-		new Setting(containerEl).addButton(button => button.setButtonText('Add rule')
-			.onClick(async () => {
-				rules.push({ pattern: '', replacement: '' });
-				this.display();
-				await this.save();
-			}));
+		rows.push({
+			name: 'New rule',
+			render: setting => {
+				setting.addButton(button => button.setButtonText('Add rule')
+					.onClick(async () => {
+						this.rules.push({ pattern: '', replacement: '' });
+						await this.refreshRules();
+					}));
+			},
+		});
+		return rows;
 	}
 
 	private async move(from: number, to?: number) {
 		const [rule] = this.rules.splice(from, 1);
 		if (rule && to !== undefined) this.rules.splice(to, 0, rule);
-		this.display();
+		await this.refreshRules();
+	}
+
+	private async refreshRules() {
+		const tab = this as PluginSettingTab & { update?: () => void };
+		if (tab.update) tab.update();
+		else this.display();
 		await this.save();
 	}
 }

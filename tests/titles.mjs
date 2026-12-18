@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileRule, tabTitle } from '../src/rules.ts';
+import { compileRule, loadRules, tabTitle } from '../src/rules.ts';
 import { TabTitles } from '../src/tabs.ts';
 const timestamp = compileRule({ pattern: '(\\d{12})\\s+(.+)', replacement: '\\2' });
 
@@ -74,4 +74,26 @@ test('a new file can have the same title as the previous replacement', t => {
 	label.textContent = 'note';
 	tabs.refresh();
 	assert.equal(label.textContent, 'note');
+});
+
+test('ignore unfinished replacements and reject patterns that escape the anchors', () => {
+	assert.equal(tabTitle('note', [compileRule({ pattern: '.*', replacement: '' })]), 'note');
+	assert.ok(compileRule({ pattern: 'a)|(b', replacement: 'bad' }).error);
+});
+
+test('read all digits as one capture number and skip invalid rules', () => {
+	const invalid = compileRule({ pattern: '(.*?)zero', replacement: '\\10' });
+	assert.match(invalid.error ?? '', /\\10/);
+	assert.equal(tabTitle('foozero', [invalid, compileRule({ pattern: '.*', replacement: 'next' })]), 'next');
+	const ten = compileRule({ pattern: '(.)'.repeat(10), replacement: '\\10' });
+	assert.equal(tabTitle('abcdefghij', [ten]), 'j');
+	assert.ok(compileRule({ pattern: '(?:a)(?<letter>b)?[(]', replacement: '\\2' }).error);
+	const optional = compileRule({ pattern: '(?:a)(?<letter>b)?[(]', replacement: '\\0-\\1' });
+	assert.equal(tabTitle('a(', [optional]), 'a(-');
+});
+
+test('keep only complete string pairs from saved data', () => {
+	const valid = { pattern: 'a', replacement: 'b' };
+	assert.deepEqual(loadRules({ rules: {} }), []);
+	assert.deepEqual(loadRules({ rules: [null, { replacement: 'a' }, valid, { pattern: 'a', replacement: 2 }] }), [valid]);
 });

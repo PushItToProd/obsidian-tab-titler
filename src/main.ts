@@ -1,12 +1,11 @@
 import { Plugin } from 'obsidian';
-import { compileRule, type Rule } from './rules';
-import { TabTitlerSettings } from './settings';
-import { TabTitles } from './tabs';
+import { compileRule, loadRules } from './rules.ts';
+import { TabTitlerSettings } from './settings.ts';
+import { TabTitles } from './tabs.ts';
 
 export default class TabTitler extends Plugin {
 	async onload() {
-		const data = await this.loadData() as { rules?: Rule[] } | null;
-		const rules = data?.rules ?? [];
+		const rules = loadRules(await this.loadData());
 		const { workspace, vault } = this.app;
 		const tabs = new TabTitles(workspace, rules.map(compileRule));
 		this.addSettingTab(new TabTitlerSettings(this, rules, async () => {
@@ -15,20 +14,20 @@ export default class TabTitler extends Plugin {
 			await this.saveData({ rules });
 		}));
 
-		let frame: number | undefined;
+		let timer: number | undefined;
 		const refresh = () => {
-			if (frame !== undefined) return;
-			frame = window.requestAnimationFrame(() => {
-				frame = undefined;
+			if (timer !== undefined) return;
+			timer = window.setTimeout(() => {
+				timer = undefined;
 				tabs.refresh();
-			});
+			}, 0);
 		};
 		this.registerEvent(workspace.on('layout-change', refresh));
 		this.registerEvent(workspace.on('file-open', refresh));
 		this.registerEvent(workspace.on('active-leaf-change', refresh));
 		this.registerEvent(vault.on('rename', refresh));
 		this.register(() => {
-			if (frame !== undefined) window.cancelAnimationFrame(frame);
+			if (timer !== undefined) window.clearTimeout(timer);
 			tabs.restore();
 		});
 		refresh();
