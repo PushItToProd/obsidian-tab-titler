@@ -25,7 +25,7 @@ export class TabTitlerSettings extends PluginSettingTab {
 	getSettingDefinitions(): Row[] {
 		const rows: Row[] = [{
 			name: 'Tab title rules',
-			desc: 'Use the first regular expression that matches the entire filename without .md. Use \\1, \\2, etc. for captured groups. Skip rules with empty replacements.',
+			desc: 'Use the first regular expression that matches the entire filename without .md. Use ${title} for a named group and ${1} or \\1 for the first group. Skip rules with empty replacements.',
 			render: setting => { setting.setHeading(); },
 		}];
 
@@ -60,8 +60,8 @@ export class TabTitlerSettings extends PluginSettingTab {
 							.onClick(() => this.move(index)));
 				},
 			},
-			{ name: 'Pattern', render: input('pattern', '(\\d{12})\\s+(.+)') },
-			{ name: 'Replacement', render: input('replacement', '\\2') });
+			{ name: 'Pattern', render: input('pattern', '\\d{12}\\s+(?<title>.+)') },
+			{ name: 'Replacement', render: input('replacement', '${title}') });
 		});
 
 		rows.push({

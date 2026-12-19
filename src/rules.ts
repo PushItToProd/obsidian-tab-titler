@@ -11,15 +11,15 @@ export function loadRules(data: unknown): Rule[] {
 		'replacement' in item && typeof item.replacement === 'string');
 }
 
-const token = /\\(\\|\d+)/g;
+const token = /\\(\\|\d+)|\$\{(?:(\d+)|([$\p{ID_Start}_][$\p{ID_Continue}\u200C\u200D]*))\}/gu;
 
 export function compileRule({ pattern, replacement }: Rule) {
 	try {
 		const source = new RegExp(pattern).source;
 		// An empty first alternative always matches and reserves every capture slot.
 		const captures = new RegExp('|' + source).exec('')!;
-		for (const [reference, group] of replacement.matchAll(token)) {
-			if (Number(group) >= captures.length) {
+		for (const [reference, legacy, number, name] of replacement.matchAll(token)) {
+			if (name ? !captures.groups || !(name in captures.groups) : Number(legacy ?? number) >= captures.length) {
 				return { error: 'No capture group for ' + reference + '.', field: 'replacement' };
 			}
 		}
@@ -37,8 +37,10 @@ export function tabTitle(title: string, rules: CompiledRule[]): string {
 		const match = regex.exec(title);
 		if (!match) continue;
 
-		return replacement.replace(token, (_, group: string) =>
-			group === '\\' ? '\\' : match[Number(group)] ?? '');
+		return replacement.replace(token, (_, legacy: string | undefined, number: string | undefined, name: string | undefined) => {
+			if (name) return match.groups?.[name] ?? '';
+			return legacy === '\\' ? '\\' : match[Number(legacy ?? number)] ?? '';
+		});
 	}
 	return title;
 }

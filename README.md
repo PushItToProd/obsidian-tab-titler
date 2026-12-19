@@ -10,8 +10,8 @@ timestamp followed by whitespace, enter the following values.
 
 | Field | Value |
 | --- | --- |
-| Pattern | `(\d{12})\s+(.+)` |
-| Replacement | `\2` |
+| Pattern | `\d{12}\s+(?<title>.+)` |
+| Replacement | `${title}` |
 
 The tab for `202611010637 agent skills and plugins to check out.md` shows
 `agent skills and plugins to check out`. The tab for `45 ideas.md` still shows
@@ -21,14 +21,14 @@ Enter a case-sensitive JavaScript regular expression without enclosing slashes.
 The pattern must match the entire filename without the folder or final `.md`.
 Use `.*draft.*` to match any title containing `draft`.
 
-In a replacement, use `\0` for the full title, `\1` for the first capture,
-and `\\` for a literal backslash. Dollar signs are literal.
+In a replacement, use `${title}` for the group named `title`, `${1}` or `\1` for
+the first group, and `${0}` or `\0` for the full title. Named groups also
+have numbers. An optional group that didn't match contributes an empty string.
+Use `\\` for a literal backslash. A dollar sign alone is literal.
 
-All consecutive digits after a backslash form one group number.
-For example, `\10` requires at least ten capture groups. With the pattern
-`(.*?)zero`, the replacement `\10` is an error. You can't use it to display
-`foozero` as `foo0`. An optional group that exists but didn't match
-contributes an empty string.
+Use braces when a digit follows a group reference. With the pattern
+`(.*?)zero`, the replacement `${1}0` displays `foozero` as `foo0`.
+The replacement `\10` refers to group 10, so it's invalid for this pattern.
 
 Use the arrows to change rule order. Tab Titler skips rules with empty
 replacements and shows errors beside invalid patterns or replacements.

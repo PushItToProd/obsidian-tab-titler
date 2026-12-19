@@ -97,3 +97,18 @@ test('keep only complete string pairs from saved data', () => {
 	assert.deepEqual(loadRules({ rules: {} }), []);
 	assert.deepEqual(loadRules({ rules: [null, { replacement: 'a' }, valid, { pattern: 'a', replacement: 2 }] }), [valid]);
 });
+
+test('interpolate named and numbered groups once', () => {
+	const rule = compileRule({ pattern: '\\d{12}\\s+(?<title>.+)', replacement: '${title}' });
+	assert.equal(tabTitle('202611010637 note ${title}', [rule]), 'note ${title}');
+	const suffix = compileRule({ pattern: '(.*?)zero', replacement: '${1}0' });
+	assert.equal(tabTitle('foozero', [suffix]), 'foo0');
+	const mixed = compileRule({ pattern: '(?<π>a)(?<b>b)?', replacement: '${π}-${b}-${0}-\\1' });
+	assert.equal(tabTitle('a', [mixed]), 'a--a-a');
+});
+
+test('reject unknown braced captures', () => {
+	for (const replacement of ['${missing}', '${2}', '${constructor}']) {
+		assert.equal(compileRule({ pattern: '(?<a>a)', replacement }).field, 'replacement');
+	}
+});
