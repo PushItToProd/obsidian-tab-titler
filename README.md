@@ -97,9 +97,6 @@ This yields the replacement from the first screenshot in this README:
 
 ![screenshot showing an Obsidian note titled "202612191148 unique note with a long numeric prefix", with its tab title rewritten to remove the numeric prefix](assets/screenshot-rewritten-tab-title.png)
 
-## Build
+## Development
 
-Use Node.js 24 and npm. Run `npm ci`, `npm test`, `npm run lint`, and
-`npm run build`. Copy `main.js` and `manifest.json` into
-`<vault>/.obsidian/plugins/tab-titler/`. Reload Obsidian and enable
-**Tab Titler** under **Settings → Community plugins**.
+See [DEV_README.md](./DEV_README.md).
