@@ -2,9 +2,14 @@
 
 - [x] support named capture groups
 - [ ] add startup validation that the undocumented `tabHeaderInnerTitleEl` property we use exists and display a warning if it doesn't or isn't the type we expect
-- [ ] when the replacement is empty
+- [ ] when the replacement is empty, show the user that it won't be applied
 - [ ] allow giving rules names
 - [ ] allow toggling individual rules on and off
+
+Quick ones
+
+- [ ] `git mv tests/{titles,rules}.mjs`
+- [ ] set `minAppVersion=1.13` so we don't have to maintain backwards compatibility
 
 ## Wishlist
 
