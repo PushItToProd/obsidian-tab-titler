@@ -1,9 +1,10 @@
 ## Core features
 
 - [x] support named capture groups
+- [ ] add startup validation that the undocumented `tabHeaderInnerTitleEl` property we use exists and display a warning if it doesn't or isn't the type we expect
+- [ ] when the replacement is empty
 - [ ] allow giving rules names
 - [ ] allow toggling individual rules on and off
-- [ ] add startup validation that the undocumented `tabHeaderInnerTitleEl` property we use exists and display a warning if it doesn't or isn't the type we expect
 
 ## Wishlist
 
