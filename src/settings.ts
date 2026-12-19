@@ -1,10 +1,16 @@
-import { PluginSettingTab, Setting, type Plugin } from 'obsidian';
+import { PluginSettingTab, Setting, requireApiVersion, type ExtraButtonComponent, type Plugin } from 'obsidian';
 import { compileRule, type Rule } from './rules.ts';
 
-interface Row {
-	name: string;
-	desc?: string;
-	render: (setting: Setting) => void;
+// The subset of Obsidian's setting definitions this tab uses. Keeping it
+// narrow lets display() render the same definitions on Obsidian < 1.13.
+type Row = { name: string; desc?: string }
+	& ({ render: (setting: Setting) => void } | { render?: never });
+
+interface Group {
+	type: 'group';
+	heading: string;
+	extraButtons: ((button: ExtraButtonComponent) => void)[];
+	items: Row[];
 }
 
 export class TabTitlerSettings extends PluginSettingTab {
@@ -12,21 +18,33 @@ export class TabTitlerSettings extends PluginSettingTab {
 		super(plugin.app, plugin);
 	}
 
-	// Older versions render the same rows without the settings search API.
+	// Obsidian 1.13+ renders getSettingDefinitions() itself and skips display().
 	display(): void {
+		this.renderFallback();
+	}
+
+	private renderFallback() {
 		this.containerEl.empty();
-		for (const row of this.getSettingDefinitions()) {
+		const addRow = (row: Row) => {
 			const setting = new Setting(this.containerEl).setName(row.name);
 			if (row.desc) setting.setDesc(row.desc);
-			row.render(setting);
+			row.render?.(setting);
+		};
+		for (const item of this.getSettingDefinitions()) {
+			if ('type' in item) {
+				const heading = new Setting(this.containerEl).setName(item.heading).setHeading();
+				for (const cb of item.extraButtons) heading.addExtraButton(cb);
+				item.items.forEach(addRow);
+			} else {
+				addRow(item);
+			}
 		}
 	}
 
-	getSettingDefinitions(): Row[] {
-		const rows: Row[] = [{
+	getSettingDefinitions(): (Row | Group)[] {
+		const items: (Row | Group)[] = [{
 			name: 'Tab title rules',
 			desc: 'Use the first regular expression that matches the entire filename without .md. Use ${title} for a named group and ${1} or \\1 for the first group. Skip rules with empty replacements.',
-			render: setting => { setting.setHeading(); },
 		}];
 
 		this.rules.forEach((rule, index) => {
@@ -48,23 +66,25 @@ export class TabTitlerSettings extends PluginSettingTab {
 				validate();
 			};
 
-			rows.push({
-				name: 'Rule ' + (index + 1),
-				render: setting => {
-					setting.setHeading()
-						.addExtraButton(button => button.setIcon('arrow-up').setTooltip('Move up')
-							.setDisabled(index === 0).onClick(() => this.move(index, index - 1)))
-						.addExtraButton(button => button.setIcon('arrow-down').setTooltip('Move down')
-							.setDisabled(index === this.rules.length - 1).onClick(() => this.move(index, index + 1)))
-						.addExtraButton(button => button.setIcon('trash').setTooltip('Delete rule')
-							.onClick(() => this.move(index)));
-				},
-			},
-			{ name: 'Pattern', render: input('pattern', '\\d{12}\\s+(?<title>.+)') },
-			{ name: 'Replacement', render: input('replacement', '${title}') });
+			items.push({
+				type: 'group',
+				heading: 'Rule ' + (index + 1),
+				extraButtons: [
+					button => button.setIcon('arrow-up').setTooltip('Move up')
+						.setDisabled(index === 0).onClick(() => this.move(index, index - 1)),
+					button => button.setIcon('arrow-down').setTooltip('Move down')
+						.setDisabled(index === this.rules.length - 1).onClick(() => this.move(index, index + 1)),
+					button => button.setIcon('trash').setTooltip('Delete rule')
+						.onClick(() => this.move(index)),
+				],
+				items: [
+					{ name: 'Pattern', render: input('pattern', '\\d{12}\\s+(?<title>.+)') },
+					{ name: 'Replacement', render: input('replacement', '${title}') },
+				],
+			});
 		});
 
-		rows.push({
+		items.push({
 			name: 'New rule',
 			render: setting => {
 				setting.addButton(button => button.setButtonText('Add rule')
@@ -74,7 +94,7 @@ export class TabTitlerSettings extends PluginSettingTab {
 					}));
 			},
 		});
-		return rows;
+		return items;
 	}
 
 	private async move(from: number, to?: number) {
@@ -84,9 +104,8 @@ export class TabTitlerSettings extends PluginSettingTab {
 	}
 
 	private async refreshRules() {
-		const tab = this as PluginSettingTab & { update?: () => void };
-		if (tab.update) tab.update();
-		else this.display();
+		if (requireApiVersion('1.13.0')) this.update();
+		else this.renderFallback();
 		await this.save();
 	}
 }
