@@ -1,190 +1,54 @@
-# Obsidian Tab Titler
+# Tab Titler
 
-## Project overview
+Tab Titler is an Obsidian plugin that rewrites the labels on Markdown tabs using
+ordered regex rules. [README.md](README.md) describes the user-facing behavior.
+[DEV_README.md](DEV_README.md) covers local installation and releases.
 
-A plugin to support transforming Obsidian note titles when displayed in tabs.
+## Code layout
 
-- Target: Obsidian Community Plugin (TypeScript → bundled JavaScript).
-- Entry point: `src/main.ts`.
-- Build artifacts: `main.js` (compiled from TS with `esbuild`) and `manifest.json`.
+- `src/main.ts` wires up the plugin: loads rules, registers workspace and vault
+  events, and restores the original titles on unload.
+- `src/rules.ts` validates saved rules, compiles them, and computes a tab title.
+  It has no Obsidian dependency.
+- `src/tabs.ts` applies titles to tab labels and watches each rewritten label
+  with a `MutationObserver`, because Obsidian redraws labels after renames and
+  file switches.
+- `src/settings.ts` is the settings tab.
+- `tests/titles.mjs` runs under `node --test`.
 
-## Environment & tooling
+## Validation
 
-- Node.js: use current LTS (Node 24+ recommended).
-- **Package manager: npm**
-- **Bundler: esbuild** is used to bundle all external dependencies into a single `main.js`.
-- **Linter: ESLint** configured with `eslint-plugin-obsidianmd` for Obsidian-specific rules.
-- Types: `obsidian` type definitions.
+Run `npm test`, `npm run lint`, and `npm run build` before calling a change
+done. `npm run build` also type-checks with `tsc`. CI runs only lint and build.
 
-### Core commands
+The tests import the `.ts` sources directly through Node's type stripping, so
+they need Node 22.18 or later. The `obsidian` package ships types only and has
+no runtime code. A module the tests import may therefore use only `import type`
+from `obsidian`. The tests stub `MutationObserver` and pass a fake `Workspace`.
 
-- `npm install`
-- `npm run lint`
-- `npm test`
-- build
-  - `npm run dev` - watches for changes and automatically rebuilds
-  - `npm run build` - production build
+## Constraints
 
-## File & folder conventions
-
-- **Organize code into multiple files**: Split functionality across separate modules rather than putting everything in `main.ts`.
-- Source lives in `src/`. Keep `main.ts` small and focused on plugin lifecycle (loading, unloading, registering commands).
-- Keep the plugin small. Avoid large dependencies. Prefer browser-compatible packages.
-- Generated output is placed at the plugin root.
-
-## Testing
-
-- Automated tests and checks can be run with `npm ci`, `npm test`, `npm run lint`, and `npm run build`.
-
-## Commands & settings
-
-- Any user-facing commands should be added via `this.addCommand(...)`.
-- Plugin configuration belongs in the settings tab (`src/settings.ts`).
-- Persist settings using `this.loadData()` / `this.saveData()`.
-- Use stable command IDs; avoid renaming once released.
-
-## Security, privacy, and compliance
-
-We follow Obsidian's **Developer Policies** and **Plugin Guidelines**. This plugin just renames tab titles, so it has no need to make network requests, gather telemetry, execute remote code, read user files, etc.
-
-## UX & copy guidelines (for UI text, commands, settings)
-
-- Prefer sentence case for headings, buttons, and titles.
-- Use clear, action-oriented imperatives in step-by-step copy.
-- Use **bold** to indicate literal UI labels. Prefer "select" for interactions.
-- Use arrow notation for navigation: **Settings → Community plugins**.
-- Keep in-app strings short, consistent, and free of jargon.
-
-## Performance
-
-- Keep startup light. Avoid long-running tasks during `onload`; use lazy initialization.
-- Batch disk access and avoid excessive vault scans.
-- Debounce/throttle expensive operations in response to file system events.
-- Avoid large in-memory structures; be mindful of memory and storage constraints.
-
-## Coding conventions
-
-- TypeScript with `"strict": true` preferred.
-- **Keep `main.ts` minimal**: Focus only on plugin lifecycle (onload, onunload, addCommand calls). Delegate all feature logic to separate modules.
-- **Split large files**: If any file exceeds ~200-300 lines, consider breaking it into smaller, focused modules.
-- **Use clear module boundaries**: Each file should have a single, well-defined responsibility.
-- Bundle everything into `main.js` (no unbundled runtime deps).
-- Avoid Node/Electron APIs to preserve mobile compatibility.
-- Prefer `async/await` over promise chains; handle errors gracefully.
-
-## Obsidian pitfalls
-
-- Add commands with stable IDs (don't rename once released).
-- Provide defaults and validation in settings.
-- Write idempotent code paths so reload/unload doesn't leak listeners or intervals.
-- Register and clean up all DOM, app, and interval listeners using the provided `this.register*` helpers so the plugin unloads safely.
-
-## Common tasks
-
-### Organize code across multiple files
-
-**main.ts** (minimal, lifecycle only):
-
-```ts
-import { Plugin } from 'obsidian';
-import { MySettings, DEFAULT_SETTINGS } from './settings';
-import { registerCommands } from './commands';
-
-export default class MyPlugin extends Plugin {
-	settings!: MySettings;
-
-	async onload() {
-		this.settings = Object.assign(
-			{},
-			DEFAULT_SETTINGS,
-			(await this.loadData()) as Partial<MySettings>,
-		);
-		registerCommands(this);
-	}
-}
-```
-
-**settings.ts**:
-
-```ts
-export interface MySettings {
-	enabled: boolean;
-	apiKey: string;
-}
-
-export const DEFAULT_SETTINGS: MySettings = {
-	enabled: true,
-	apiKey: '',
-};
-```
-
-**commands/index.ts**:
-
-```ts
-import { Plugin } from 'obsidian';
-import { doSomething } from './my-command';
-
-export function registerCommands(plugin: Plugin) {
-	plugin.addCommand({
-		id: 'do-something',
-		name: 'Do something',
-		callback: () => doSomething(plugin),
-	});
-}
-```
-
-### Add a command
-
-```ts
-this.addCommand({
-	id: 'your-command-id',
-	name: 'Do the thing',
-	callback: () => this.doTheThing(),
-});
-```
-
-### Persist settings
-
-```ts
-interface MySettings { enabled: boolean }
-const DEFAULT_SETTINGS: MySettings = { enabled: true };
-
-async onload() {
-  this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData() as Partial<MySettings>);
-  await this.saveData(this.settings);
-}
-```
-
-### Register listeners safely
-
-```ts
-this.registerEvent(
-	this.app.workspace.on('file-open', (f) => {
-		/* ... */
-	}),
-);
-this.registerDomEvent(activeWindow, 'resize', () => {
-	/* ... */
-});
-this.registerInterval(
-	window.setInterval(() => {
-		/* ... */
-	}, 1000),
-);
-```
-
-## Troubleshooting
-
-- Plugin doesn't load after build: ensure `main.js` and `manifest.json` are at the top level of the plugin folder under `<Vault>/.obsidian/plugins/<plugin-id>/`.
-- Build issues: if `main.js` is missing, run `npm run build` or `npm run dev` to compile your TypeScript source code.
-- Commands not appearing: verify `addCommand` runs after `onload` and IDs are unique.
-- Settings not persisting: ensure `loadData`/`saveData` are awaited and you re-render the UI after changes.
-- Mobile-only issues: confirm you're not using desktop-only APIs; check `isDesktopOnly` and adjust.
+- Tab labels come from the undocumented `WorkspaceLeaf.tabHeaderInnerTitleEl`
+  property. Obsidian does not expose it in its types, so `tabs.ts` casts to
+  reach it and skips `WorkspaceLeaf`s where it is missing.
+- `minAppVersion` is 1.2.3. Obsidian 1.13 and later render the settings tab
+  from `getSettingDefinitions()` and never call `display()`. Older versions
+  call `display()`, which renders the same definitions by hand. Keep both paths
+  working when changing settings.
+- `isDesktopOnly` is `false`, so don't use Node or Electron APIs in `src/`.
+- `eslint-plugin-obsidianmd` enforces Obsidian's plugin guidelines, including
+  sentence case for UI strings.
+- The plugin makes no network requests and reads no note contents. Keep it
+  that way unless a feature requires otherwise.
+- Register every listener, observer, and timer through the plugin's
+  `register*` helpers or clean it up in a `this.register()` callback, so
+  disabling the plugin leaves no listeners behind and restores every title.
+- Don't rename the plugin `id` in `manifest.json`.
+- `main.js` is a build output and is gitignored.
 
 ## References
 
-- Obsidian sample plugin: https://github.com/obsidianmd/obsidian-sample-plugin
-- API documentation: https://docs.obsidian.md
-- Developer policies: https://docs.obsidian.md/Developer+policies
-- Plugin guidelines: https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines
-- Style guide: https://help.obsidian.md/style-guide
+- [Obsidian developer docs](https://docs.obsidian.md)
+- [Plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines)
+- [Obsidian style guide](https://help.obsidian.md/style-guide) should be
+  followed for UI copy
