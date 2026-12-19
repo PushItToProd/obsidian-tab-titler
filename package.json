@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-tab-titler",
-	"version": "1.0.1",
+	"version": "1.1.0",
 	"description": "Customize Markdown tab titles with ordered regular expression replacements.",
 	"main": "main.js",
 	"type": "module",
