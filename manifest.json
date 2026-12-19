@@ -1,7 +1,7 @@
 {
 	"id": "tab-titler",
 	"name": "Tab Titler",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"minAppVersion": "1.2.3",
 	"description": "Customize Markdown tab titles with ordered regular expression replacements.",
 	"author": "pushittoprod",
