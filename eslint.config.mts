@@ -4,6 +4,7 @@ import { globalIgnores, defineConfig } from 'eslint/config';
 
 export default defineConfig(
 	globalIgnores([
+		'_scratch',
 		'node_modules',
 		'dist',
 		'esbuild.config.mjs',
