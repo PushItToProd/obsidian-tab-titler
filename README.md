@@ -35,7 +35,7 @@ replaces it with `${title}`, which turns the above into this:
 
 [Download the latest release from
 GitHub](https://github.com/PushItToProd/obsidian-tab-titler/releases/latest) (or
-[build locally](#build)) and, from the download/build directory, copy `main.js`
+[build locally](DEV_README.md#build-and-test)) and, from the download/build directory, copy `main.js`
 and `manifest.json` to `${YOUR_OBSIDIAN_VAULT}/.obsidian/plugins/tab-titler`.
 
 ```sh
