@@ -14,7 +14,7 @@ ordered regex rules. [README.md](README.md) describes the user-facing behavior.
   with a `MutationObserver`, because Obsidian redraws labels after renames and
   file switches.
 - `src/settings.ts` is the settings tab.
-- `tests/titles.mjs` runs under `node --test`.
+- `tests/rules.mjs` runs under `node --test`.
 
 ## Validation
 

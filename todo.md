@@ -8,7 +8,7 @@
 
 Quick ones
 
-- [ ] `git mv tests/{titles,rules}.mjs`
+- [x] `git mv tests/{titles,rules}.mjs`
 - [ ] set `minAppVersion=1.13` so we don't have to maintain backwards compatibility
 
 ## Wishlist
